@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronLeft, ChevronRight, Volume2, Edit3, BookOpen } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { Page } from '../types';
 import { SAMPLE_PAGES } from '../constants';
 
 interface ReaderViewProps {
   onBack: () => void;
+  pages?: Page[];
 }
 
-const PageContent = ({ page, isLeft }: { page: typeof PAGES[0], isLeft: boolean }) => (
+const PageContent = ({ page, isLeft }: { page: Page; isLeft: boolean }) => (
   <div className="relative z-10 space-y-6 opacity-90 h-full flex flex-col">
     {isLeft ? (
       <>
@@ -16,26 +18,26 @@ const PageContent = ({ page, isLeft }: { page: typeof PAGES[0], isLeft: boolean 
           <p className="font-body text-xs uppercase tracking-[0.2em] text-secondary mb-2">Chapter {page.chapter}</p>
           <h2 className="font-headline text-3xl md:text-4xl text-primary font-bold leading-tight drop-shadow-sm">{page.title}</h2>
         </header>
-        
+
         <div className="space-y-4 text-base md:text-lg leading-relaxed text-on-surface/80 text-justify">
           <p className="first-letter:text-6xl first-letter:font-headline first-letter:float-left first-letter:mr-3 first-letter:text-primary first-letter:leading-none">
             {page.leftContent}
           </p>
-          <p>{page.leftContentExtra}</p>
+          {page.leftContentExtra && <p>{page.leftContentExtra}</p>}
         </div>
       </>
     ) : (
       <>
         <div className="space-y-4 text-base md:text-lg leading-relaxed text-on-surface/80 text-justify pt-8">
           <p>{page.rightContent}</p>
-          <p>{page.rightContentExtra}</p>
+          {page.rightContentExtra && <p>{page.rightContentExtra}</p>}
         </div>
-        
+
         <div className="mt-auto flex justify-center opacity-10 pb-8">
           <div className="w-24 h-24">
-            <img 
-              src={`https://picsum.photos/seed/sigil-${page.pageNumber}/200/200`} 
-              alt="Sigil" 
+            <img
+              src={`https://picsum.photos/seed/sigil-${page.pageNumber}/200/200`}
+              alt="Sigil"
               className="w-full h-full object-contain grayscale"
               referrerPolicy="no-referrer"
             />
@@ -49,7 +51,7 @@ const PageContent = ({ page, isLeft }: { page: typeof PAGES[0], isLeft: boolean 
   </div>
 );
 
-const ControlButton = ({ icon: Icon, label }: { icon: any, label: string }) => (
+const ControlButton = ({ icon: Icon, label }: { icon: any; label: string }) => (
   <button className="flex flex-col items-center gap-2 group">
     <div className="w-12 h-12 rounded-full bg-surface-container-highest/80 backdrop-blur-md flex items-center justify-center text-primary shadow-sm hover:shadow-lg transition-all group-active:scale-90">
       <Icon className="w-5 h-5" />
@@ -58,13 +60,15 @@ const ControlButton = ({ icon: Icon, label }: { icon: any, label: string }) => (
   </button>
 );
 
-export const ReaderView: React.FC<ReaderViewProps> = ({ onBack }) => {
+export const ReaderView: React.FC<ReaderViewProps> = ({ onBack, pages }) => {
+  const PAGES: Page[] = pages && pages.length > 0 ? pages : (SAMPLE_PAGES as Page[]);
+
   const [currentPage, setCurrentPage] = useState(0);
   const [isTurning, setIsTurning] = useState(false);
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
 
   const handleNext = () => {
-    if (currentPage < SAMPLE_PAGES.length - 1 && !isTurning) {
+    if (currentPage < PAGES.length - 1 && !isTurning) {
       setDirection('next');
       setIsTurning(true);
       setTimeout(() => {
@@ -85,42 +89,44 @@ export const ReaderView: React.FC<ReaderViewProps> = ({ onBack }) => {
     }
   };
 
-  const page = SAMPLE_PAGES[currentPage];
-  const nextPage = SAMPLE_PAGES[currentPage + 1];
-  const prevPage = SAMPLE_PAGES[currentPage - 1];
+  const page = PAGES[currentPage];
+  const nextPage = PAGES[currentPage + 1];
+  const prevPage = PAGES[currentPage - 1];
 
   return (
     <div className="relative min-h-screen pt-20 flex items-center justify-center overflow-hidden bg-surface">
       {/* Environment Background (The Desk) */}
       <div className="absolute inset-0 z-0 wood-grain opacity-40" />
-      
+
       {/* Atmospheric Lighting */}
       <div className="absolute inset-0 bg-gradient-to-tr from-black/40 via-transparent to-primary-container/20 pointer-events-none" />
       <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-primary-fixed/10 blur-[120px] rounded-full translate-x-1/2 -translate-y-1/2 pointer-events-none" />
 
       {/* The Book Container */}
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         className="relative z-10 w-full max-w-5xl px-8 perspective-1000"
       >
         {/* Shadow for the whole book */}
         <div className="absolute -bottom-12 left-1/2 -translate-x-1/2 w-[90%] h-12 bg-black/30 blur-3xl rounded-[100%]" />
-        
+
         {/* Realistic Open Book Model */}
         <div className="relative flex flex-col md:flex-row items-stretch min-h-[650px] shadow-2xl bg-surface-container-low rounded-lg overflow-visible" style={{ transformStyle: 'preserve-3d' }}>
-          
+
           {/* Static Left Page (Underneath) */}
           <div className="flex-1 p-8 md:p-16 relative overflow-hidden border-r border-outline-variant/20 rounded-l-lg bg-surface-container-low">
             <div className="absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-black/5 to-transparent" />
             <PageContent page={direction === 'next' ? page : (prevPage || page)} isLeft />
-            
-            <button 
+
+            <button
               onClick={currentPage === 0 ? onBack : handlePrev}
               className="absolute bottom-6 left-6 opacity-30 flex items-center gap-2 hover:opacity-100 transition-opacity z-30"
             >
               <ChevronLeft className="w-4 h-4" />
-              <span className="font-body text-[10px] uppercase tracking-widest">{currentPage === 0 ? 'Back to Library' : 'Previous Page'}</span>
+              <span className="font-body text-[10px] uppercase tracking-widest">
+                {currentPage === 0 ? 'Back to Library' : 'Previous Page'}
+              </span>
             </button>
           </div>
 
@@ -137,12 +143,12 @@ export const ReaderView: React.FC<ReaderViewProps> = ({ onBack }) => {
             <div className="absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-black/5 to-transparent" />
             <PageContent page={direction === 'next' ? (nextPage || page) : page} isLeft={false} />
 
-            <button 
+            <button
               onClick={handleNext}
-              disabled={currentPage === SAMPLE_PAGES.length - 1}
+              disabled={currentPage === PAGES.length - 1}
               className={cn(
                 "absolute bottom-6 right-6 opacity-60 flex items-center gap-2 group cursor-pointer z-30",
-                currentPage === SAMPLE_PAGES.length - 1 && "opacity-0 pointer-events-none"
+                currentPage === PAGES.length - 1 && "opacity-0 pointer-events-none"
               )}
             >
               <span className="font-body text-[10px] uppercase tracking-widest text-primary">Turn Page</span>
@@ -159,7 +165,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({ onBack }) => {
                 animate={{ rotateY: direction === 'next' ? -180 : 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.8, ease: "easeInOut" }}
-                style={{ 
+                style={{
                   position: 'absolute',
                   top: 0,
                   left: direction === 'next' ? '50%' : 0,
@@ -171,7 +177,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({ onBack }) => {
                 }}
               >
                 {/* Front of the turning page */}
-                <div 
+                <div
                   className="absolute inset-0 bg-surface-container-low p-8 md:p-16 border-l border-outline-variant/20 overflow-hidden shadow-[-20px_0_50px_rgba(0,0,0,0.1)]"
                   style={{ backfaceVisibility: 'hidden' }}
                 >
@@ -180,9 +186,9 @@ export const ReaderView: React.FC<ReaderViewProps> = ({ onBack }) => {
                 </div>
 
                 {/* Back of the turning page */}
-                <div 
+                <div
                   className="absolute inset-0 bg-surface-container-low p-8 md:p-16 border-r border-outline-variant/20 overflow-hidden shadow-[20px_0_50px_rgba(0,0,0,0.1)]"
-                  style={{ 
+                  style={{
                     backfaceVisibility: 'hidden',
                     transform: 'rotateY(180deg)',
                   }}
@@ -218,6 +224,10 @@ export const ReaderView: React.FC<ReaderViewProps> = ({ onBack }) => {
                 <Volume2 className="w-3 h-3 text-primary" />
                 <span className="text-xs text-on-surface-variant">Crackling Fire & Distant Chimes</span>
               </div>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-widest text-secondary font-bold">Pages</p>
+              <p className="text-sm text-on-surface-variant">{currentPage + 1} of {PAGES.length}</p>
             </div>
           </div>
         </div>

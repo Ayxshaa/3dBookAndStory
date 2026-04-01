@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ErrorBoundary } from './components/error/ErrorBoundary';
 import { SideNav, BottomNav } from './components/Navigation';
@@ -8,34 +8,41 @@ import { ReaderView } from './components/ReaderView';
 import { LandingView } from './components/LandingView';
 import { ProfileView } from './components/ProfileView';
 import { useViewNavigation } from './hooks/useViewNavigation';
+import { Page } from './types';
 
 export default function App() {
   const { activeView, navigateTo } = useViewNavigation('landing');
+  const [bookPages, setBookPages] = useState<Page[]>([]);
+
+  const handleScribeComplete = (pages: Page[]) => {
+    setBookPages(pages);
+    navigateTo('reader');
+  };
 
   const renderView = () => {
     switch (activeView) {
       case 'landing':
         return (
-          <LandingView 
-            onStart={() => navigateTo('scribe')} 
+          <LandingView
+            onStart={() => navigateTo('scribe')}
             onExplore={() => navigateTo('explore')}
             onMyStories={() => navigateTo('drafts')}
             onProfile={() => navigateTo('profile')}
           />
         );
       case 'scribe':
-        return <ScribeView onComplete={() => navigateTo('reader')} />;
+        return <ScribeView onComplete={handleScribeComplete} />;
       case 'explore':
       case 'drafts':
         return <LibraryView onBookClick={() => navigateTo('reader')} />;
       case 'reader':
-        return <ReaderView onBack={() => navigateTo('explore')} />;
+        return <ReaderView onBack={() => navigateTo('explore')} pages={bookPages} />;
       case 'profile':
         return <ProfileView />;
       default:
         return (
-          <LandingView 
-            onStart={() => navigateTo('scribe')} 
+          <LandingView
+            onStart={() => navigateTo('scribe')}
             onExplore={() => navigateTo('explore')}
             onMyStories={() => navigateTo('drafts')}
             onProfile={() => navigateTo('profile')}
@@ -53,7 +60,7 @@ export default function App() {
             <BottomNav activeView={activeView} onViewChange={navigateTo} />
           </>
         )}
-        
+
         <div className="relative">
           <AnimatePresence mode="wait">
             <motion.div
